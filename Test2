@@ -1,0 +1,41 @@
+if not LPH_OBFUSCATED then
+    function LPH_NO_VIRTUALIZE(func) return func end
+end
+
+_G.Hooked = _G.Hooked or {}
+_G.Detected = nil
+_G.Kill = nil
+
+pcall(function()
+    setthreadidentity(2)
+end)
+
+local function onDetected(action, info, nocrash)
+    return true
+end
+
+local function onKill(info)
+end
+
+LPH_NO_VIRTUALIZE(function()
+    for i, v in pairs(getgc(true)) do
+        if typeof(v) == "table" then
+            local detect = rawget(v, "Detected")
+
+            if typeof(detect) == "function" and not _G.Detected then
+                _G.Detected = detect
+                hookfunction(_G.Detected, onDetected)
+                table.insert(_G.Hooked, _G.Detected)
+            end
+
+            local kill = rawget(v, "Kill")
+
+            if rawget(v, "Variables") and rawget(v, "Process") and typeof(kill) == "function" and not _G.Kill then
+                _G.Kill = kill
+                hookfunction(_G.Kill, onKill)
+                table.insert(_G.Hooked, _G.Kill)
+            end
+        end
+    end
+end)()
+
